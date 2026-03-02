@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "876814988268",
+    "project_id": "agrovie-e3599",
+    "storage_bucket": "agrovie-e3599.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:876814988268:android:eb47ed2585bc6e203606c9",
+        "android_client_info": {
+          "package_name": "com.agro.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDLCYjW8bG_uhrlT9-h70MAZx61AUz14jY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

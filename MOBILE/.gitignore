@@ -38,8 +38,4 @@ yarn-error.*
 expo-env.d.ts
 # @end expo-cli
 
-google-services.json
-
-push-notification-b911d-firebase-adminsdk-fbsvc-5642aaf774.json
-
-.easignore
+agrovie-e3599-firebase-adminsdk-fbsvc-08282908f6.json

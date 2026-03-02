@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "AGRO",
-    "slug": "agro-mobile",
+    "slug": "agrovie",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/AGROO_square.png",
@@ -71,11 +71,11 @@
       "tsconfigPaths": true
     },
     "newArchEnabled": false,
-    "owner": "s_w_marcus102",
+    "owner": "marcus102",
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "ed97114c-282f-406a-bbcb-465d49cf0211"
+        "projectId": "d2c5f99d-f1f4-48dc-b3a1-b014ae1e3085"
       }
     }
   }

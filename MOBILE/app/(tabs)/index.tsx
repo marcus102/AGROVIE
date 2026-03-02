@@ -141,12 +141,81 @@ export default function HomeScreen() {
       if (!Array.isArray(missions) || !profile?.role) {
         return [];
       }
-      return filterMissionsByRole(missions, profile.role);
+
+      return missions.filter((mission) => {
+        // First, apply the existing role-based filtering
+        const roleFiltered = filterMissionsByRole([mission], profile.role);
+        if (roleFiltered.length === 0) {
+          return false;
+        }
+
+        // Check if user owns this mission
+        const isOwner =
+          mission.user_id === user?.id || mission.user_id === profile?.id;
+
+        // If user owns the mission, hide it (users cannot see their own missions)
+        if (isOwner) {
+          return false;
+        }
+
+        // For non-owners, check if they have already applied
+        if (mission.applicants) {
+          let applicantsList = [];
+
+          try {
+            // Handle different formats of the applicants field
+            if (typeof mission.applicants === 'string') {
+              // If it's a JSON string, parse it
+              const applicantsStr = mission.applicants as string;
+              if (
+                applicantsStr.startsWith('[') ||
+                applicantsStr.startsWith('{')
+              ) {
+                applicantsList = JSON.parse(applicantsStr);
+              } else {
+                // If it's a comma-separated string of IDs
+                applicantsList = applicantsStr
+                  .split(',')
+                  .map((id) => id.trim());
+              }
+            } else if (Array.isArray(mission.applicants)) {
+              applicantsList = mission.applicants;
+            }
+
+            // Check if current user has already applied
+            const hasAlreadyApplied = applicantsList.some((applicant: any) => {
+              if (typeof applicant === 'string') {
+                // Direct ID comparison
+                return applicant === profile.id || applicant === user?.id;
+              } else if (typeof applicant === 'object' && applicant !== null) {
+                // Object with id property
+                return applicant.id === profile.id || applicant.id === user?.id;
+              }
+              return false;
+            });
+
+            // Hide mission if user has already applied
+            if (hasAlreadyApplied) {
+              return false;
+            }
+          } catch (parseError) {
+            console.warn(
+              'Error parsing applicants for mission:',
+              mission.id,
+              parseError
+            );
+            // In case of parsing error, assume no applications to be safe
+          }
+        }
+
+        // Show mission if user hasn't applied and doesn't own it
+        return true;
+      });
     } catch (error) {
       console.error('Error filtering missions:', error);
       return [];
     }
-  }, [missions, profile?.role]);
+  }, [missions, profile?.role, profile?.id, user?.id]);
 
   // Toast management with cleanup
   const showToast = useCallback((type: ToastType, message: string) => {
@@ -293,8 +362,6 @@ export default function HomeScreen() {
   }, []);
 
   // Enhanced mission application with better error handling
-
-  // Enhanced mission application with better error handling
   const handleApplyToMission = useCallback(
     async (mission: any) => {
       if (!mission?.id) {
@@ -308,11 +375,47 @@ export default function HomeScreen() {
         return;
       }
 
-      // Check if user has already applied using profile.id
-      const hasAlreadyApplied = mission.applicants?.some(
-        (applicant: any) =>
-          applicant?.id === profile.id || applicant === profile.id
-      );
+      // Check ownership first
+      const isOwner =
+        mission.user_id === user?.id || mission.user_id === profile?.id;
+      if (isOwner) {
+        showToast('info', 'Vous ne pouvez pas postuler à votre propre mission');
+        return;
+      }
+
+      // Check if user has already applied using the same logic as filtering
+      let hasAlreadyApplied = false;
+      if (mission.applicants) {
+        let applicantsList = [];
+
+        try {
+          if (typeof mission.applicants === 'string') {
+            if (
+              mission.applicants.startsWith('[') ||
+              mission.applicants.startsWith('{')
+            ) {
+              applicantsList = JSON.parse(mission.applicants);
+            } else {
+              applicantsList = mission.applicants
+                .split(',')
+                .map((id: string) => id.trim());
+            }
+          } else if (Array.isArray(mission.applicants)) {
+            applicantsList = mission.applicants;
+          }
+
+          hasAlreadyApplied = applicantsList.some((applicant: any) => {
+            if (typeof applicant === 'string') {
+              return applicant === profile.id || applicant === user?.id;
+            } else if (typeof applicant === 'object' && applicant !== null) {
+              return applicant.id === profile.id || applicant.id === user?.id;
+            }
+            return false;
+          });
+        } catch (parseError) {
+          console.warn('Error parsing applicants:', parseError);
+        }
+      }
 
       if (hasAlreadyApplied) {
         showToast('info', 'Vous avez déjà postulé à cette mission');
@@ -331,13 +434,31 @@ export default function HomeScreen() {
           id: profile.id,
           full_name: profile.full_name || 'Nom non spécifié',
           role: profile.role || 'Rôle non spécifié',
-          applied_at: new Date().toISOString(), // Optional: add timestamp
+          applied_at: new Date().toISOString(),
         };
 
         // Get existing applicants and ensure it's an array
-        const existingApplicants = Array.isArray(mission.applicants)
-          ? mission.applicants
-          : [];
+        let existingApplicants = [];
+
+        if (mission.applicants) {
+          if (typeof mission.applicants === 'string') {
+            if (
+              mission.applicants.startsWith('[') ||
+              mission.applicants.startsWith('{')
+            ) {
+              existingApplicants = JSON.parse(mission.applicants);
+            } else {
+              existingApplicants = mission.applicants
+                .split(',')
+                .map((id: string) => ({
+                  id: id.trim(),
+                  applied_at: new Date().toISOString(),
+                }));
+            }
+          } else if (Array.isArray(mission.applicants)) {
+            existingApplicants = mission.applicants;
+          }
+        }
 
         // Add new applicant data
         const updatedApplicants = [...existingApplicants, applicantData];
